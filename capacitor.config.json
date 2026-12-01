@@ -1,0 +1,6 @@
+{
+  "appId": "com.finetrack.wallet",
+  "appName": "FineTrack",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
