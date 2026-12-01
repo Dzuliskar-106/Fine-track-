@@ -1,0 +1,62 @@
+name: Build FineTrack Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Generate Launcher Icon PNG from Wallet SVG
+        run: |
+          mkdir -p assets
+          cat << 'EOF' > assets/logo.svg
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+            <rect x="0" y="0" width="1024" height="1024" fill="#0F172A" />
+            <rect x="245" y="235" width="490" height="225" rx="50" fill="#10B981" />
+            <circle cx="328" cy="318" r="26" fill="#ECFDF5" />
+            <rect x="215" y="348" width="594" height="430" rx="82" fill="#334155" stroke="#475569" stroke-width="16" />
+            <path d="M645 492 H830 A40 40 0 0 1 870 532 V594 A40 40 0 0 1 830 634 H645 A72 72 0 0 1 645 492 Z" fill="#10B981" />
+            <circle cx="676" cy="563" r="26" fill="#FFFFFF" />
+            <path d="M297 666 L389 584 L471 625 L563 522" fill="none" stroke="#34D399" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          EOF
+          node -e "const sharp = require('sharp'); sharp('assets/logo.svg').resize(1024, 1024).png().toFile('assets/icon.png');"
+
+      - name: Add Android Platform & Sync
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0F172A'
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload FineTrack APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FineTrack-v1-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
